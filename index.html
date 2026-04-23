@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SOS Score">
+<title>SOS Score Calculator - รพ.แปลงยาว</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'Sarabun', 'Segoe UI', Arial, sans-serif; background: #f0f4fa; min-height: 100vh; }
+
+  .header {
+    background: linear-gradient(135deg, #1a3a6b 0%, #2563a8 100%);
+    color: #fff; padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 8px rgba(26,58,107,0.3);
+  }
+  .header-icon {
+    width: 44px; height: 44px; background: #fff; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0; overflow: hidden;
+  }
+  .header-icon svg { width: 38px; height: 38px; }
+  .header h1 { font-size: 17px; font-weight: 700; color: #fff; }
+  .header p { font-size: 11px; color: #aac4e8; }
+
+  .tabs {
+    display: flex; background: #fff;
+    border-bottom: 2px solid #e0e8f5;
+    position: sticky; top: 72px; z-index: 99;
+  }
+  .tab {
+    flex: 1; padding: 10px 4px; text-align: center;
+    font-size: 11.5px; font-weight: 600; color: #7a8fa6;
+    cursor: pointer; border: none; background: none;
+    border-bottom: 3px solid transparent; margin-bottom: -2px;
+    transition: all 0.2s;
+  }
+  .tab.active { color: #1a3a6b; border-bottom: 3px solid #1a3a6b; background: #f5f8ff; }
+
+  .content { padding: 12px; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .section {
+    background: #fff; border: 1px solid #e0e8f5;
+    border-radius: 14px; padding: 13px; margin-bottom: 10px;
+    box-shadow: 0 1px 4px rgba(26,58,107,0.06);
+  }
+  .section-title {
+    font-size: 13px; font-weight: 700; color: #1a3a6b;
+    margin-bottom: 10px; display: flex; align-items: center; gap: 6px;
+  }
+
+  .btn-grid { display: grid; gap: 6px; }
+  .btn-opt {
+    padding: 9px 4px; border: 1.5px solid #d0ddf0;
+    border-radius: 10px; background: #fff; cursor: pointer;
+    text-align: center; transition: all 0.15s; user-select: none;
+  }
+  .btn-opt:active { transform: scale(0.96); }
+  .btn-opt.selected { background: #1a3a6b; border-color: #1a3a6b; color: #fff; }
+  .btn-opt .score { font-size: 17px; font-weight: 700; display: block; color: #1a3a6b; }
+  .btn-opt .label { font-size: 10px; color: #7a8fa6; display: block; margin-top: 1px; }
+  .btn-opt.selected .score { color: #fff; }
+  .btn-opt.selected .label { color: #aac4e8; }
+
+  .urine-period { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; margin-bottom: 8px; }
+  .period-btn {
+    padding: 7px 4px; border: 1.5px solid #d0ddf0;
+    border-radius: 10px; background: #fff; cursor: pointer;
+    font-size: 12px; font-weight: 600; color: #1a3a6b; text-align: center;
+    transition: all 0.15s;
+  }
+  .period-btn.active { background: #1a3a6b; color: #fff; border-color: #1a3a6b; }
+
+  .result-box {
+    border-radius: 14px; padding: 18px; text-align: center;
+    margin: 12px 0; min-height: 90px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .result-box.empty { background: #f5f8ff; border: 1.5px dashed #b0c4de; }
+  .result-box.green { background: #e8f8f0; border: 2px solid #4caf50; }
+  .result-box.yellow { background: #fff8e1; border: 2px solid #f9a825; }
+  .result-box.red { background: #fdecea; border: 2px solid #e53935; }
+
+  .result-num { font-size: 52px; font-weight: 800; line-height: 1; }
+  .result-num.green { color: #2e7d32; }
+  .result-num.yellow { color: #f57f17; }
+  .result-num.red { color: #c62828; }
+  .result-badge {
+    font-size: 13px; font-weight: 700; margin-top: 6px;
+    padding: 3px 14px; border-radius: 20px;
+  }
+  .result-badge.green { background: #c8f0d8; color: #1b5e20; }
+  .result-badge.yellow { background: #fff0b0; color: #7a5000; }
+  .result-badge.red { background: #ffd0d0; color: #8b0000; }
+  .result-action { font-size: 12px; color: #555; margin-top: 8px; font-weight: 500; }
+
+  .breakdown {
+    background: #f5f8ff; border-radius: 12px; margin-bottom: 10px;
+    border: 1px solid #e0e8f5; overflow: hidden;
+  }
+  .bk-row {
+    display: flex; justify-content: space-between;
+    padding: 7px 12px; font-size: 12px;
+    border-bottom: 1px solid #e8eef8;
+  }
+  .bk-row:last-child { border-bottom: none; }
+  .bk-label { color: #555; }
+  .bk-val { color: #888; font-style: italic; }
+  .bk-score { font-weight: 700; color: #1a3a6b; }
+
+  .reset-btn {
+    width: 100%; padding: 14px; background: #1a3a6b; color: #fff;
+    border: none; border-radius: 14px; font-size: 15px; font-weight: 700;
+    cursor: pointer; margin-top: 4px; letter-spacing: 0.3px;
+    box-shadow: 0 2px 8px rgba(26,58,107,0.3);
+    transition: background 0.2s;
+  }
+  .reset-btn:active { background: #0f2547; }
+
+  .hint {
+    background: #fffbea; border: 1px solid #f9e08a;
+    border-radius: 10px; padding: 8px 10px;
+    font-size: 11px; color: #7a5800; margin-top: 8px; line-height: 1.6;
+  }
+
+  /* ตาราง */
+  .tbl-wrap { overflow-x: auto; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+  .tbl th {
+    background: #1a3a6b; color: #fff; padding: 7px 4px;
+    text-align: center; font-weight: 700;
+  }
+  .tbl td { padding: 6px 4px; text-align: center; border-bottom: 1px solid #e8eef8; }
+  .tbl tr:nth-child(even) td { background: #f5f8ff; }
+
+  /* แนวทาง */
+  .guide-section-title { font-size: 14px; font-weight: 700; color: #1a3a6b; margin-bottom: 12px; }
+  .guide-item { border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+  .guide-item.green { background: #e8f8f0; border-left: 4px solid #4caf50; }
+  .guide-item.yellow { background: #fff8e1; border-left: 4px solid #f9a825; }
+  .guide-item.red { background: #fdecea; border-left: 4px solid #e53935; }
+  .guide-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .guide-title { font-size: 13px; font-weight: 700; }
+  .guide-title.green { color: #2e7d32; }
+  .guide-title.yellow { color: #856a00; }
+  .guide-title.red { color: #c62828; }
+  .guide-badge {
+    font-size: 10px; font-weight: 700; padding: 2px 10px; border-radius: 20px;
+  }
+  .guide-badge.green { background: #c8f0d8; color: #1b5e20; }
+  .guide-badge.yellow { background: #fff0b0; color: #7a5000; }
+  .guide-badge.red { background: #ffd0d0; color: #8b0000; }
+  .guide-detail { font-size: 12px; color: #444; line-height: 1.9; }
+  .guide-detail strong { color: #1a3a6b; }
+
+  /* เกี่ยวกับ */
+  .nurse-wrap { display: flex; flex-direction: column; align-items: center; padding: 16px 0 10px; }
+  .nurse-name { font-size: 14px; font-weight: 700; color: #1a3a6b; margin-top: 8px; }
+  .nurse-pos { font-size: 11px; color: #7a8fa6; margin-top: 2px; }
+
+  .about-card {
+    background: #fff; border: 1px solid #e0e8f5;
+    border-radius: 14px; padding: 16px; margin-bottom: 10px;
+    text-align: center; box-shadow: 0 1px 4px rgba(26,58,107,0.06);
+  }
+  .about-hosp { font-size: 19px; font-weight: 800; color: #1a3a6b; margin-bottom: 2px; }
+  .about-hosp-en { font-size: 12px; color: #7a8fa6; margin-bottom: 12px; }
+  .about-divider { border: none; border-top: 1px solid #e0e8f5; margin: 10px 0; }
+  .about-row { font-size: 12.5px; color: #555; line-height: 2.1; text-align: left; }
+  .about-row strong { color: #1a3a6b; font-weight: 700; }
+
+  .install-box {
+    background: #eef3fc; border: 1px solid #b5cff5;
+    border-radius: 12px; padding: 12px 14px; margin-bottom: 8px;
+  }
+  .install-title { font-size: 12.5px; font-weight: 700; color: #1a3a6b; margin-bottom: 6px; }
+  .install-step { font-size: 12px; color: #333; line-height: 2; }
+
+  .disclaimer {
+    background: #f5f5f5; border: 1px solid #ddd;
+    border-radius: 10px; padding: 10px 12px;
+    font-size: 11.5px; color: #666; line-height: 1.7;
+  }
+  .version-badge {
+    display: inline-block; background: #1a3a6b; color: #fff;
+    font-size: 10px; font-weight: 700; padding: 3px 10px;
+    border-radius: 20px; margin-top: 6px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-icon">
+    <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="50" cy="50" r="48" fill="#1a6b2f"/>
+      <circle cx="50" cy="50" r="42" fill="none" stroke="#fff" stroke-width="2"/>
+      <!-- Staff of Asclepius simplified -->
+      <rect x="47" y="20" width="6" height="60" rx="3" fill="#fff"/>
+      <path d="M30 35 Q50 28 50 38 Q50 48 30 42 Q50 36 50 46 Q50 56 30 50" stroke="#fff" stroke-width="2.5" fill="none"/>
+      <!-- Snake -->
+      <ellipse cx="50" cy="22" rx="7" ry="5" fill="#4caf50"/>
+      <circle cx="47" cy="20" r="1.5" fill="#fff"/>
+      <circle cx="53" cy="20" r="1.5" fill="#fff"/>
+    </svg>
+  </div>
+  <div>
+    <h1>SOS Score Calculator</h1>
+    <p>โรงพยาบาลแปลงยาว</p>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('calc',this)">🧮 คำนวณ</button>
+  <button class="tab" onclick="showTab('table',this)">📋 ตาราง</button>
+  <button class="tab" onclick="showTab('guide',this)">📌 แนวทาง</button>
+  <button class="tab" onclick="showTab('about',this)">ℹ️ เกี่ยวกับ</button>
+</div>
+
+<!-- คำนวณ -->
+<div id="calc" class="page active content">
+
+  <div class="section">
+    <div class="section-title">🌡️ อุณหภูมิ (T °C)</div>
+    <div class="btn-grid" style="grid-template-columns:repeat(5,1fr)">
+      <button class="btn-opt" onclick="sel('temp',2,'≤35',this)"><span class="score">2</span><span class="label">≤35</span></button>
+      <button class="btn-opt" onclick="sel('temp',1,'35.1-36',this)"><span class="score">1</span><span class="label">35.1-36</span></button>
+      <button class="btn-opt" onclick="sel('temp',0,'36.1-38',this)"><span class="score">0</span><span class="label">36.1-38</span></button>
+      <button class="btn-opt" onclick="sel('temp',1,'38.1-38.4',this)"><span class="score">1</span><span class="label">38.1-38.4</span></button>
+      <button class="btn-opt" onclick="sel('temp',2,'≥38.5',this)"><span class="score">2</span><span class="label">≥38.5</span></button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">💉 ความดันโลหิต SBP (mmHg)</div>
+    <div class="btn-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:6px">
+      <button class="btn-opt" onclick="sel('sbp',3,'≤80',this)"><span class="score">3</span><span class="label">≤80</span></button>
+      <button class="btn-opt" onclick="sel('sbp',2,'81-90',this)"><span class="score">2</span><span class="label">81-90</span></button>
+      <button class="btn-opt" onclick="sel('sbp',1,'91-100',this)"><span class="score">1</span><span class="label">91-100</span></button>
+    </div>
+    <div class="btn-grid" style="grid-template-columns:repeat(3,1fr)">
+      <button class="btn-opt" onclick="sel('sbp',0,'101-180',this)"><span class="score">0</span><span class="label">101-180</span></button>
+      <button class="btn-opt" onclick="sel('sbp',1,'181-199',this)"><span class="score">1</span><span class="label">181-199</span></button>
+      <button class="btn-opt" onclick="sel('sbp',2,'≥200',this)"><span class="score">2</span><span class="label">≥200</span></button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">❤️ ชีพจร P (ครั้ง/นาที)</div>
+    <div class="btn-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:6px">
+      <button class="btn-opt" onclick="sel('pulse',3,'≤40',this)"><span class="score">3</span><span class="label">≤40</span></button>
+      <button class="btn-opt" onclick="sel('pulse',1,'41-50',this)"><span class="score">1</span><span class="label">41-50</span></button>
+      <button class="btn-opt" onclick="sel('pulse',0,'51-100',this)"><span class="score">0</span><span class="label">51-100</span></button>
+    </div>
+    <div class="btn-grid" style="grid-template-columns:repeat(3,1fr)">
+      <button class="btn-opt" onclick="sel('pulse',1,'101-120',this)"><span class="score">1</span><span class="label">101-120</span></button>
+      <button class="btn-opt" onclick="sel('pulse',2,'121-139',this)"><span class="score">2</span><span class="label">121-139</span></button>
+      <button class="btn-opt" onclick="sel('pulse',3,'≥140',this)"><span class="score">3</span><span class="label">≥140</span></button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">🫁 การหายใจ R (ครั้ง/นาที)</div>
+    <div class="btn-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:6px">
+      <button class="btn-opt" onclick="sel('resp',3,'≤8',this)"><span class="score">3</span><span class="label">≤8</span></button>
+      <button class="btn-opt" onclick="sel('resp',2,'on Bird',this)"><span class="score">2</span><span class="label">on Bird</span></button>
+      <button class="btn-opt" onclick="sel('resp',0,'9-20',this)"><span class="score">0</span><span class="label">9-20</span></button>
+    </div>
+    <div class="btn-grid" style="grid-template-columns:repeat(3,1fr)">
+      <button class="btn-opt" onclick="sel('resp',1,'21-25',this)"><span class="score">1</span><span class="label">21-25</span></button>
+      <button class="btn-opt" onclick="sel('resp',2,'26-35',this)"><span class="score">2</span><span class="label">26-35</span></button>
+      <button class="btn-opt" onclick="sel('resp',3,'≥35',this)"><span class="score">3</span><span class="label">≥35</span></button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">🧠 ระดับความรู้สึกตัว (Consciousness)</div>
+    <div class="btn-grid" style="grid-template-columns:repeat(2,1fr);margin-bottom:6px">
+      <button class="btn-opt" onclick="sel('con',1,'สับสน/Confuse',this)"><span class="score">1</span><span class="label">สับสน / Confuse</span></button>
+      <button class="btn-opt" onclick="sel('con',0,'ตื่นดี/Alert',this)"><span class="score">0</span><span class="label">ตื่นดี / Alert</span></button>
+    </div>
+    <div class="btn-grid" style="grid-template-columns:repeat(3,1fr)">
+      <button class="btn-opt" onclick="sel('con',1,'ซึม/Voice',this)"><span class="score">1</span><span class="label">ซึม / Voice</span></button>
+      <button class="btn-opt" onclick="sel('con',2,'ซึมมาก/Pain',this)"><span class="score">2</span><span class="label">ซึมมาก / Pain</span></button>
+      <button class="btn-opt" onclick="sel('con',3,'ไม่รู้สึกตัว',this)"><span class="score">3</span><span class="label">ไม่รู้สึกตัว</span></button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">💧 ปัสสาวะ (Urine)</div>
+    <div class="urine-period">
+      <button class="period-btn active" onclick="setPeriod('24h',this)">24 ชม.</button>
+      <button class="period-btn" onclick="setPeriod('8h',this)">8 ชม.</button>
+      <button class="period-btn" onclick="setPeriod('4h',this)">4 ชม.</button>
+      <button class="period-btn" onclick="setPeriod('1h',this)">1 ชม.</button>
+    </div>
+    <div id="urine-opts" class="btn-grid" style="grid-template-columns:repeat(3,1fr)"></div>
+    <div class="hint">⚠️ เลือก Urine เพียง 1 ช่วงเวลาที่ติดตาม<br>คะแนนรวม = ผลรวมของทุกพารามิเตอร์ที่ประเมิน</div>
+  </div>
+
+  <div id="result-area" class="result-box empty">
+    <p style="font-size:13px;color:#aaa">กรุณาเลือกค่าทุกพารามิเตอร์</p>
+  </div>
+  <div id="breakdown" class="breakdown" style="display:none"></div>
+  <button class="reset-btn" onclick="resetAll()">🔄 รีเซ็ต / บันทึกใหม่</button>
+</div>
+
+<!-- ตาราง -->
+<div id="table" class="page content">
+  <div class="section">
+    <div class="section-title">📋 ตารางเกณฑ์ SOS Score</div>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>พารามิเตอร์</th><th>3</th><th>2</th><th>1</th><th>0</th><th>1</th><th>2</th><th>3</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>T (°C)</td><td>–</td><td>≤35</td><td>35.1-36</td><td>36.1-38</td><td>38.1-38.4</td><td>≥38.5</td><td>–</td></tr>
+          <tr><td>SBP (mmHg)</td><td>≤80</td><td>81-90</td><td>91-100</td><td>101-180</td><td>181-199</td><td>≥200</td><td>ให้ยา BP</td></tr>
+          <tr><td>P (ครั้ง/นาที)</td><td>≤40</td><td>–</td><td>41-50</td><td>51-100</td><td>101-120</td><td>121-139</td><td>≥140</td></tr>
+          <tr><td>R (ครั้ง/นาที)</td><td>≤8</td><td>on Bird</td><td>–</td><td>9-20</td><td>21-25</td><td>26-35</td><td>≥35</td></tr>
+          <tr><td>Conscious</td><td>–</td><td>–</td><td>สับสน</td><td>Alert</td><td>ซึม</td><td>ซึมมาก</td><td>ไม่รู้สึกตัว</td></tr>
+          <tr><td>Urine/วัน (mL)</td><td>–</td><td>≤500</td><td>501-999</td><td>≥1,000</td><td>–</td><td>–</td><td>–</td></tr>
+          <tr><td>Urine/8hr (mL)</td><td>–</td><td>≤160</td><td>161-319</td><td>≥320</td><td>–</td><td>–</td><td>–</td></tr>
+          <tr><td>Urine/4hr (mL)</td><td>–</td><td>≤80</td><td>81-159</td><td>≥160</td><td>–</td><td>–</td><td>–</td></tr>
+          <tr><td>Urine/1hr (mL)</td><td>–</td><td>≤20</td><td>21-39</td><td>≥40</td><td>–</td><td>–</td><td>–</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="hint" style="margin-top:10px">⚠️ เลือก Urine เพียง 1 ช่วงเวลาที่ติดตาม<br>คะแนนรวม = ผลรวมของทุกพารามิเตอร์ที่ประเมิน</div>
+  </div>
+</div>
+
+<!-- แนวทาง -->
+<div id="guide" class="page content">
+  <div class="guide-section-title">📌 แนวทางปฏิบัติตามระดับ SOS Score</div>
+
+  <div class="guide-item green">
+    <div class="guide-header">
+      <span style="font-size:18px">🟢</span>
+      <span class="guide-title green">SOS Score 0 – 1</span>
+      <span class="guide-badge green">ปกติ</span>
+    </div>
+    <div class="guide-detail">
+      • บันทึกสัญญาณชีพตามปกติ<br>
+      • Record V/S ตามมาตรฐานผู้ป่วย<br>
+      • ติดตามอาการต่อเนื่อง
+    </div>
+  </div>
+
+  <div class="guide-item yellow">
+    <div class="guide-header">
+      <span style="font-size:18px">🟡</span>
+      <span class="guide-title yellow">SOS Score 2 – 3</span>
+      <span class="guide-badge yellow">เฝ้าระวัง</span>
+    </div>
+    <div class="guide-detail">
+      • <strong>รายงานพยาบาล</strong>ประจำหอผู้ป่วยทันที<br>
+      • Record V/S และ I/O <strong>ทุก 4 ชั่วโมง</strong><br>
+      • ประเมินซ้ำและติดตามอาการใกล้ชิด
+    </div>
+  </div>
+
+  <div class="guide-item red">
+    <div class="guide-header">
+      <span style="font-size:18px">🔴</span>
+      <span class="guide-title red">SOS Score ≥ 4</span>
+      <span class="guide-badge red">ฉุกเฉิน</span>
+    </div>
+    <div class="guide-detail">
+      • <strong>รายงานส่งต่อ ER</strong> ทันที<br>
+      • Record V/S <strong>ทุก 15 – 30 นาที</strong><br>
+      • เตรียมพร้อมสำหรับการรักษาเร่งด่วน<br>
+      • แจ้งแพทย์เวรและทีมดูแลผู้ป่วย
+    </div>
+  </div>
+
+  <div class="hint">💡 <strong>เคล็ดลับ:</strong> ใช้แท็บ "คำนวณ" เพื่อประเมินคะแนน SOS ของผู้ป่วย ระบบจะแสดงแนวทางปฏิบัติโดยอัตโนมัติ</div>
+</div>
+
+<!-- เกี่ยวกับ -->
+<div id="about" class="page content">
+
+  <!-- การ์ตูนพยาบาลน่ารัก (ถือแฟ้มเอกสาร ยิ้ม ขนตางอน) -->
+  <div class="nurse-wrap">
+    <svg width="160" height="200" viewBox="0 0 160 200" xmlns="http://www.w3.org/2000/svg">
+      <!-- เงา -->
+      <ellipse cx="80" cy="194" rx="44" ry="8" fill="#dde8f5"/>
+      <!-- ขาซ้าย -->
+      <rect x="58" y="148" width="15" height="36" rx="7" fill="#e8f0fb"/>
+      <!-- ขาขวา -->
+      <rect x="87" y="148" width="15" height="36" rx="7" fill="#e8f0fb"/>
+      <!-- รองเท้าซ้าย -->
+      <ellipse cx="65" cy="184" rx="13" ry="7" fill="#fffde7" stroke="#e8d070" stroke-width="1"/>
+      <!-- รองเท้าขวา -->
+      <ellipse cx="94" cy="184" rx="13" ry="7" fill="#fffde7" stroke="#e8d070" stroke-width="1"/>
+      <!-- ตัวชุดพยาบาล -->
+      <rect x="42" y="96" width="76" height="60" rx="16" fill="#dbeafe"/>
+      <!-- ปกเสื้อ V-neck -->
+      <path d="M64 96 L80 114 L96 96 Z" fill="#fff" opacity="0.85"/>
+      <!-- กางเขนแดงหน้าเสื้อ -->
+      <rect x="76" y="118" width="8" height="20" rx="2" fill="#e53935"/>
+      <rect x="70" y="124" width="20" height="8" rx="2" fill="#e53935"/>
+      <!-- แขนซ้าย (โค้งไปถือแฟ้ม) -->
+      <path d="M44 100 Q28 108 30 128 Q32 140 42 144" stroke="#dbeafe" stroke-width="18" fill="none" stroke-linecap="round"/>
+      <!-- แขนขวา (โค้งไปถือแฟ้ม) -->
+      <path d="M116 100 Q132 108 130 128 Q128 140 118 144" stroke="#dbeafe" stroke-width="18" fill="none" stroke-linecap="round"/>
+      <!-- แฟ้มเอกสารสีน้ำเงิน -->
+      <rect x="34" y="126" width="92" height="62" rx="7" fill="#1565c0"/>
+      <!-- หน้ากระดาษในแฟ้ม -->
+      <rect x="40" y="132" width="80" height="50" rx="4" fill="#fff"/>
+      <!-- เส้นบรรทัด -->
+      <line x1="48" y1="142" x2="112" y2="142" stroke="#b0c4de" stroke-width="1.5"/>
+      <line x1="48" y1="150" x2="112" y2="150" stroke="#b0c4de" stroke-width="1.5"/>
+      <line x1="48" y1="158" x2="100" y2="158" stroke="#b0c4de" stroke-width="1.5"/>
+      <line x1="48" y1="166" x2="106" y2="166" stroke="#b0c4de" stroke-width="1.5"/>
+      <!-- กางเขนในแฟ้ม -->
+      <rect x="74" y="134" width="12" height="26" rx="2" fill="#e53935" opacity="0.18"/>
+      <rect x="68" y="140" width="24" height="12" rx="2" fill="#e53935" opacity="0.18"/>
+      <!-- คลิปหนีบแฟ้ม -->
+      <rect x="68" y="126" width="24" height="8" rx="4" fill="#0d47a1"/>
+      <rect x="72" y="123" width="16" height="6" rx="3" fill="#1976d2"/>
+      <!-- มือซ้ายถือแฟ้ม -->
+      <ellipse cx="42" cy="154" rx="10" ry="8" fill="#ffd7b0"/>
+      <!-- มือขวาถือแฟ้ม -->
+      <ellipse cx="118" cy="154" rx="10" ry="8" fill="#ffd7b0"/>
+      <!-- นิ้วมือซ้าย (สามนิ้ว แนวนอน) -->
+      <rect x="33" y="147" width="8" height="5" rx="2.5" fill="#ffc59a"/>
+      <rect x="33" y="154" width="8" height="5" rx="2.5" fill="#ffc59a"/>
+      <rect x="33" y="161" width="8" height="5" rx="2.5" fill="#ffc59a"/>
+      <!-- นิ้วมือขวา (สามนิ้ว แนวนอน) -->
+      <rect x="119" y="147" width="8" height="5" rx="2.5" fill="#ffc59a"/>
+      <rect x="119" y="154" width="8" height="5" rx="2.5" fill="#ffc59a"/>
+      <rect x="119" y="161" width="8" height="5" rx="2.5" fill="#ffc59a"/>
+      <!-- คอ -->
+      <rect x="70" y="78" width="20" height="20" rx="10" fill="#ffd7b0"/>
+      <!-- หัว -->
+      <ellipse cx="80" cy="58" rx="32" ry="34" fill="#ffd7b0"/>
+      <!-- หู -->
+      <ellipse cx="48" cy="60" rx="6" ry="8" fill="#ffd7b0"/>
+      <ellipse cx="112" cy="60" rx="6" ry="8" fill="#ffd7b0"/>
+      <ellipse cx="48" cy="60" rx="3.5" ry="5" fill="#f0c090"/>
+      <ellipse cx="112" cy="60" rx="3.5" ry="5" fill="#f0c090"/>
+      <!-- ต่างหูทอง -->
+      <circle cx="48" cy="67" r="3.5" fill="#ffd700" stroke="#c8a000" stroke-width="0.8"/>
+      <circle cx="112" cy="67" r="3.5" fill="#ffd700" stroke="#c8a000" stroke-width="0.8"/>
+      <!-- ผมดำ -->
+      <ellipse cx="80" cy="36" rx="32" ry="16" fill="#3e2a1a"/>
+      <rect x="48" y="32" width="64" height="20" fill="#3e2a1a"/>
+      <path d="M48 48 Q44 62 48 72" stroke="#3e2a1a" stroke-width="10" fill="none" stroke-linecap="round"/>
+      <path d="M112 48 Q116 62 112 72" stroke="#3e2a1a" stroke-width="10" fill="none" stroke-linecap="round"/>
+      <!-- หมวกพยาบาลขาว -->
+      <rect x="50" y="24" width="60" height="16" rx="5" fill="#fff" stroke="#e0e8f5" stroke-width="1"/>
+      <rect x="57" y="18" width="46" height="10" rx="5" fill="#fff" stroke="#e0e8f5" stroke-width="1"/>
+      <!-- กางเขนบนหมวก -->
+      <rect x="76" y="20" width="8" height="16" rx="2" fill="#e53935"/>
+      <rect x="71" y="25" width="18" height="7" rx="2" fill="#e53935"/>
+      <!-- ตาหยียิ้ม -->
+      <path d="M63 58 Q68 54 73 58" stroke="#3e2a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <path d="M87 58 Q92 54 97 58" stroke="#3e2a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <!-- ขนตางอน (สวยงาม) -->
+      <path d="M63 58 L61 55" stroke="#3e2a1a" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M66 56 L65 53" stroke="#3e2a1a" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M70 55 L70 52" stroke="#3e2a1a" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M73 56 L74 53" stroke="#3e2a1a" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M87 58 L85 55" stroke="#3e2a1a" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M90 56 L89 53" stroke="#3e2a1a" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M94 55 L94 52" stroke="#3e2a1a" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M97 56 L98 53" stroke="#3e2a1a" stroke-width="1.4" stroke-linecap="round"/>
+      <!-- แก้มชมพูน่ารัก -->
+      <ellipse cx="58" cy="68" rx="8" ry="5" fill="#ffb3ba" opacity="0.55"/>
+      <ellipse cx="102" cy="68" rx="8" ry="5" fill="#ffb3ba" opacity="0.55"/>
+      <!-- จมูกเล็ก -->
+      <ellipse cx="80" cy="70" rx="3.5" ry="2.5" fill="#f0b090" opacity="0.5"/>
+      <!-- ปากยิ้มกว้าง -->
+      <path d="M68 78 Q80 90 92 78" stroke="#e57373" stroke-width="2.5" fill="#fff" stroke-linecap="round"/>
+      <path d="M70 78 Q80 86 90 78" fill="#fff"/>
+      <!-- รอยบุ๋มแก้ม -->
+      <circle cx="68" cy="79" r="2" fill="#f0b0b8" opacity="0.4"/>
+      <circle cx="92" cy="79" r="2" fill="#f0b0b8" opacity="0.4"/>
+    </svg>
+    <div class="nurse-name">นส.นิชนารถ ปานอ่ำ</div>
+    <div class="nurse-pos">พยาบาลวิชาชีพชำนาญการ</div>
+    <div class="nurse-pos">โรงพยาบาลแปลงยาว</div>
+  </div>
+
+  <div class="about-card">
+    <div style="font-size:42px;margin-bottom:6px">🏥</div>
+    <div class="about-hosp">โรงพยาบาลแปลงยาว</div>
+    <div class="about-hosp-en">Plaengyao Hospital</div>
+    <div class="version-badge">Version 1.0.0</div>
+    <hr class="about-divider">
+    <div class="about-row">
+      <strong>ชื่อโปรแกรม:</strong> SOS Score Calculator<br>
+      <strong>วัตถุประสงค์:</strong> คำนวณและประเมิน SOS Score สำหรับติดตามผู้ป่วย<br>
+      <strong>กลุ่มเป้าหมาย:</strong> พยาบาลวิชาชีพและเจ้าหน้าที่พยาบาล<br>
+      <strong>พัฒนาโดย:</strong> นส.นิชนารถ ปานอ่ำ<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;พยาบาลวิชาชีพชำนาญการ<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;โรงพยาบาลแปลงยาว
+    </div>
+  </div>
+
+  <div class="install-box">
+    <div class="install-title">📱 วิธีติดตั้งบนมือถือ (Android):</div>
+    <div class="install-step">
+      1. เปิดไฟล์ HTML นี้ใน Chrome<br>
+      2. กดปุ่ม : (เมนู) มุมขวาบน<br>
+      3. เลือก "เพิ่มในหน้าจอหลัก"
+    </div>
+  </div>
+
+  <div class="install-box">
+    <div class="install-title">📱 วิธีติดตั้งบน iPhone (iOS):</div>
+    <div class="install-step">
+      1. เปิดไฟล์ HTML นี้ใน Safari<br>
+      2. กดปุ่มแชร์ (กล่องมีลูกศรขึ้น)<br>
+      3. เลือก "เพิ่มที่หน้าจอโฮม"
+    </div>
+  </div>
+
+  <div class="disclaimer">
+    ⚕️ โปรแกรมนี้ใช้สำหรับช่วยในการประเมินเบื้องต้นเท่านั้น การตัดสินใจทางคลินิกควรอยู่ภายใต้การพิจารณาของผู้เชี่ยวชาญ
+  </div>
+  <div style="height:20px"></div>
+</div>
+
+<script>
+const state={temp:null,sbp:null,pulse:null,resp:null,con:null,urine:null};
+const labelsMap={temp:'อุณหภูมิ',sbp:'ความดัน SBP',pulse:'ชีพจร',resp:'การหายใจ',con:'ความรู้สึกตัว',urine:'ปัสสาวะ'};
+const labelVals={temp:'',sbp:'',pulse:'',resp:'',con:'',urine:''};
+const urineData={
+  '24h':[[2,'≤500 mL'],[1,'501-999 mL'],[0,'≥1,000 mL']],
+  '8h':[[2,'≤160 mL'],[1,'161-319 mL'],[0,'≥320 mL']],
+  '4h':[[2,'≤80 mL'],[1,'81-159 mL'],[0,'≥160 mL']],
+  '1h':[[2,'≤20 mL'],[1,'21-39 mL'],[0,'≥40 mL']]
+};
+
+function showTab(t,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById(t).classList.add('active');
+  el.classList.add('active');
+}
+
+function sel(field,val,lbl,btn){
+  state[field]=val; labelVals[field]=lbl;
+  btn.closest('.section').querySelectorAll('.btn-opt').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  calcScore();
+}
+
+function setPeriod(p,el){
+  state.urine=null; labelVals.urine='';
+  document.querySelectorAll('.period-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderUrineOpts(p);
+  calcScore();
+}
+
+function renderUrineOpts(p){
+  const data=urineData[p];
+  let html='';
+  data.forEach(d=>{
+    html+=`<button class="btn-opt" onclick="selUrine(${d[0]},'${d[1]}',this)"><span class="score">${d[0]}</span><span class="label">${d[1]}</span></button>`;
+  });
+  document.getElementById('urine-opts').innerHTML=html;
+}
+
+function selUrine(val,lbl,btn){
+  state.urine=val; labelVals.urine=lbl;
+  document.querySelectorAll('#urine-opts .btn-opt').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  calcScore();
+}
+
+function calcScore(){
+  const vals=Object.values(state);
+  if(vals.some(v=>v===null)){
+    document.getElementById('result-area').className='result-box empty';
+    document.getElementById('result-area').innerHTML='<p style="font-size:13px;color:#aaa">กรุณาเลือกค่าทุกพารามิเตอร์</p>';
+    document.getElementById('breakdown').style.display='none';
+    return;
+  }
+  const total=vals.reduce((a,b)=>a+b,0);
+  let cls,txt,badge,action;
+  if(total<=1){cls='green';txt='ปกติ';badge='SOS Score 0-1';action='✅ บันทึกสัญญาณชีพตามปกติ';}
+  else if(total<=3){cls='yellow';txt='เฝ้าระวัง';badge='SOS Score 2-3';action='⚠️ รายงานพยาบาลประจำหอผู้ป่วยทันที';}
+  else{cls='red';txt='ฉุกเฉิน!';badge='SOS Score ≥4';action='🚨 รายงานส่งต่อ ER ทันที!';}
+  document.getElementById('result-area').className='result-box '+cls;
+  document.getElementById('result-area').innerHTML=
+    `<span class="result-num ${cls}">${total}</span>
+     <span class="result-badge ${cls}">${badge} — ${txt}</span>
+     <span class="result-action">${action}</span>`;
+  let bk='';
+  Object.keys(state).forEach(k=>{
+    bk+=`<div class="bk-row"><span class="bk-label">${labelsMap[k]}: <span class="bk-val">${labelVals[k]}</span></span><span class="bk-score">${state[k]} คะแนน</span></div>`;
+  });
+  document.getElementById('breakdown').innerHTML=bk;
+  document.getElementById('breakdown').style.display='block';
+}
+
+function resetAll(){
+  Object.keys(state).forEach(k=>{state[k]=null;labelVals[k]='';});
+  document.querySelectorAll('.btn-opt').forEach(b=>b.classList.remove('selected'));
+  document.getElementById('result-area').className='result-box empty';
+  document.getElementById('result-area').innerHTML='<p style="font-size:13px;color:#aaa">กรุณาเลือกค่าทุกพารามิเตอร์</p>';
+  document.getElementById('breakdown').style.display='none';
+  renderUrineOpts('24h');
+  document.querySelectorAll('.period-btn').forEach((b,i)=>b.classList.toggle('active',i===0));
+}
+
+renderUrineOpts('24h');
+</script>
+</body>
+</html>
